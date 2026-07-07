@@ -75,15 +75,19 @@ After making the change, I reran:
 
 All five streak tests passed, confirming that the Sunday bug was fixed while the existing streak behavior for new users, consecutive days, same-day listens, and skipped days continued to work correctly.
 
-### Bug 2: 
+### Bug 4: I got notified when a friend added my song to a playlist but not when they rated it
 
-- Symptom:
-- How I reproduced the bug: 
-- Root cause:
-- Files changed:
-- Fix and side effect check:
+- Symptom: A notification was created when a friend added my shared song to a playlist, but no notification was created when a friend rated my shared song.
 
-### Bug 3: Last song in playlist never shows up
+- How I reproduced the bug: I created a new pytest file named `tests/test_notifications.py`. The test created two users, had one user share a song, then had the other user rate that song. I verified that no notification with the type `song_rated` was created for the song owner. The test failed because the notification was `None`.
+
+- Root cause: The root cause of the bug is in the `rate_song()` function of `services/notification_service.py`. The function successfully created or updated the rating and committed it to the database, but it never called `create_notification()` to notify the original song owner that their song had been rated.
+
+- Files changed: `services/notification_service.py`
+
+- Fix and side effect check: I added a call to `create_notification()` after the rating was saved, ensuring a notification is created whenever someone rates another user's shared song. I also included a check to prevent users from receiving notifications when rating their own songs. After making the change, I reran `pytest tests/test_notifications.py -v`, and the test passed, confirming that rating notifications are now generated correctly while preserving the existing playlist notification behavior.
+
+### Bug 5: Last song in playlist never shows up
 
 - Symptom: The playlist returned one fewer song than expected. When a playlist contained 5 songs, only the first 4 songs were returned, causing the last song to be missing.
 
@@ -105,4 +109,4 @@ All five streak tests passed, confirming that the Sunday bug was fixed while the
 
 ### 1. First I go through the files by myself, then I used chatgpt to better understand what the functions do in each file.
 
-### 2. After reproducing each bug myself using the provided pytest tests, I traced the failing code and identified the suspected root cause independently. I then used ChatGPT to review my reasoning, discuss potential edge cases, and verify that my proposed fix would not introduce regressions. I confirmed each fix by rerunning the relevant pytest tests rather than relying only on the AI's suggestions.
+### 2. After reproducing each bug myself using the provided pytest tests, I traced the failing code and identified the suspected root cause independently. I then used ChatGPT to review my reasoning, discuss potential edge cases, and verify that my proposed fix would not introduce regressions. I confirmed each fix by rerunning the relevant pytest tests rather than relying only on the AI's suggestions. I also used ChatGPT to help write a pytest that reproduced Bug #4 by verifying that users receive a notification when another user rates one of their shared songs.
