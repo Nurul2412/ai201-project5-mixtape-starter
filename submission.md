@@ -78,15 +78,31 @@ All five streak tests passed, confirming that the Sunday bug was fixed while the
 ### Bug 2: 
 
 - Symptom:
+- How I reproduced the bug: 
 - Root cause:
 - Files changed:
-- Fix:
-- How I tested:
+- Fix and side effect check:
 
-### Bug 3: 
+### Bug 3: Last song in playlist never shows up
 
-- Symptom:
-- Root cause:
-- Files changed:
-- Fix:
-- How I tested:
+- Symptom: The playlist returned one fewer song than expected. When a playlist contained 5 songs, only the first 4 songs were returned, causing the last song to be missing.
+
+- How I reproduce the bug: I ran `pytest tests/test_playlists.py -v`. The tests `test_playlist_returns_all_songs` and `test_playlist_returns_songs_in_order` failed. The expected playlist contained all 5 songs in order, but the returned playlist only contained Tracks 1–4.
+
+- Root cause:  The root cause of the bug is **line 85** in `services/playlist_service.py`:
+
+  ```python
+  return [song.to_dict() for song in songs[:-1]]
+  ```
+
+  The slice `songs[:-1]` excludes the last element of the list, so the final song in every playlist was omitted before the playlist was returned.
+
+- Files changed: `services/playlist_service.py`
+
+- Fix and side effect check: I changed `songs[:-1]` to `songs`, allowing all songs in the playlist to be returned. After making the change, I reran `pytest tests/test_playlists.py -v`. All three playlist tests passed, confirming that the last song was returned correctly and that the playlist order remained unchanged.
+
+## AI Usage: 
+
+### 1. First I go through the files by myself, then I used chatgpt to better understand what the functions do in each file.
+
+### 2. After reproducing each bug myself using the provided pytest tests, I traced the failing code and identified the suspected root cause independently. I then used ChatGPT to review my reasoning, discuss potential edge cases, and verify that my proposed fix would not introduce regressions. I confirmed each fix by rerunning the relevant pytest tests rather than relying only on the AI's suggestions.
